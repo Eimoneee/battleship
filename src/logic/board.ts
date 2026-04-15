@@ -94,6 +94,12 @@ export function receiveAttack(
   target: Coordinate
 ): { board: Board; ships: PlacedShip[]; result: CellStatus } {
   const { row, col } = target;
+
+  if (row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) {
+    throw new RangeError(
+      `Attack coordinate (${row}, ${col}) is out of bounds. Must be within 0–${BOARD_SIZE - 1}.`
+    );
+  }
   const newBoard = board.map((r) => r.map((cell) => ({ ...cell })));
   const cell = newBoard[row][col];
 
