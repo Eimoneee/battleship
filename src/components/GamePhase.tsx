@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import Board from './Board';
 import {
+  BOARD_SIZE,
   Board as BoardType,
   Coordinate,
   PlacedShip,
@@ -88,6 +89,11 @@ export default function GamePhase({
 
   function handlePlayerAttack(coord: Coordinate) {
     if (turn !== 'player') return;
+
+    if (
+      coord.row < 0 || coord.row >= BOARD_SIZE ||
+      coord.col < 0 || coord.col >= BOARD_SIZE
+    ) return;
 
     const key = coordKey(coord.row, coord.col);
     if (playerAttacked.has(key)) return;
