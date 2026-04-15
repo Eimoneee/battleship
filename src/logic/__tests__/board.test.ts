@@ -218,6 +218,60 @@ describe('receiveAttack', () => {
     // Even on a duplicate attack, should return a new reference
     expect(second.ships).not.toBe(first.ships);
   });
+
+  // ── Regression: receiveAttack immutability bug (BUGS.md #1) ──
+  // The bug: miss and duplicate-attack paths returned the original `ships`
+  // array reference instead of a fresh copy, breaking React's Object.is
+  // change detection. These tests verify that every code path returns new
+  // array, object, AND Set references.
+
+  it('regression: miss path returns new ship objects and new hit Sets', () => {
+    const { board, ships } = boardWithShip();
+    const { ships: returnedShips } = receiveAttack(board, ships, { row: 0, col: 0 });
+
+    // Array reference must be new
+    expect(returnedShips).not.toBe(ships);
+    // Each ship object must be a new reference
+    expect(returnedShips[0]).not.toBe(ships[0]);
+    // Each hits Set must be a new reference
+    expect(returnedShips[0].hits).not.toBe(ships[0].hits);
+  });
+
+  it('regression: duplicate-hit path returns new ship objects and new hit Sets', () => {
+    const { board, ships } = boardWithShip();
+    // First attack: hit
+    const first = receiveAttack(board, ships, { row: 3, col: 5 });
+    expect(first.result).toBe('hit');
+    // Second attack on same hit cell: duplicate
+    const second = receiveAttack(first.board, first.ships, { row: 3, col: 5 });
+    expect(second.result).toBe('hit');
+
+    // Array reference must be new
+    expect(second.ships).not.toBe(first.ships);
+    // Each ship object must be a new reference
+    expect(second.ships[0]).not.toBe(first.ships[0]);
+    // Each hits Set must be a new reference
+    expect(second.ships[0].hits).not.toBe(first.ships[0].hits);
+    // Hit count must not increase on duplicate
+    expect(second.ships[0].hits.size).toBe(1);
+  });
+
+  it('regression: duplicate-miss path returns new ship objects and new hit Sets', () => {
+    const { board, ships } = boardWithShip();
+    // First attack: miss
+    const first = receiveAttack(board, ships, { row: 0, col: 0 });
+    expect(first.result).toBe('miss');
+    // Second attack on same missed cell: duplicate
+    const second = receiveAttack(first.board, first.ships, { row: 0, col: 0 });
+    expect(second.result).toBe('miss');
+
+    // Array reference must be new
+    expect(second.ships).not.toBe(first.ships);
+    // Each ship object must be a new reference
+    expect(second.ships[0]).not.toBe(first.ships[0]);
+    // Each hits Set must be a new reference
+    expect(second.ships[0].hits).not.toBe(first.ships[0].hits);
+  });
 });
 
 // ── isShipSunk / allShipsSunk ──
